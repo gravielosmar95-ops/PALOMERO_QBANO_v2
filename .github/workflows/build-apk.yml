@@ -176,28 +176,31 @@ jobs:
           root = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
           changed = []
           patterns = [
-              (re.compile(r'(compileSdkVersion\s+)(\d+)'), r'\g<1>36'),
-              (re.compile(r'(compileSdkVersion\s*=\s*)(\d+)'), r'\g<1>36'),
-              (re.compile(r'(compileSdk\s*=\s*)(\d+)'), r'\g<1>36'),
+              re.compile(r'(compileSdkVersion\s+)(\d+)'),
+              re.compile(r'(compileSdkVersion\s*=\s*)(\d+)'),
+              re.compile(r'(compileSdk\s*=\s*)(\d+)'),
+              re.compile(r'(compileSdk\s+)(\d+)'),
           ]
 
-          for gradle in list(root.glob('*/android/build.gradle')) + list(root.glob('*/android/build.gradle.kts')):
+          files = list(root.glob('*/android/build.gradle')) + list(root.glob('*/android/build.gradle.kts'))
+          for gradle in files:
               original = gradle.read_text()
               updated = original
-              for pattern, replacement in patterns:
-                  updated = pattern.sub(replacement, updated)
+              for pattern in patterns:
+                  updated = pattern.sub(lambda match: match.group(1) + '36', updated)
               if updated != original:
                   gradle.write_text(updated)
                   changed.append(str(gradle))
 
+          target = root / 'file_picker-8.3.7' / 'android' / 'build.gradle'
+          if target.exists():
+              content = target.read_text()
+              if not re.search(r'compileSdk\s+36\b', content):
+                  raise SystemExit('ERROR: file_picker no quedó configurado con compileSdk 36')
+              print('VERIFICADO file_picker:', [line.strip() for line in content.splitlines() if 'compileSdk' in line])
+          else:
+              print('AVISO: no se encontró file_picker-8.3.7; se revisarán todos los módulos.')
           print('Complementos ajustados a Android API 36:', changed)
-          # Verificar que file_picker y sus dependencias ya no declaren API 34.
-          for gradle in root.glob('file_picker*/android/build.gradle*'):
-              content = gradle.read_text()
-              print(f'Verificación {gradle}:')
-              for line in content.splitlines():
-                  if 'compileSdk' in line:
-                      print(line.strip())
           PY
 
       - name: Generar icono Android de PALOMERO QBANO
