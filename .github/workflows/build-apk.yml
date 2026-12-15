@@ -176,9 +176,9 @@ jobs:
           root = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
           changed = []
           patterns = [
-              (re.compile(r'(compileSdkVersion\\s+)(\\d+)'), r'\\g<1>36'),
-              (re.compile(r'(compileSdkVersion\\s*=\\s*)(\\d+)'), r'\\g<1>36'),
-              (re.compile(r'(compileSdk\\s*=\\s*)(\\d+)'), r'\\g<1>36'),
+              (re.compile(r'(compileSdkVersion\s+)(\d+)'), r'\g<1>36'),
+              (re.compile(r'(compileSdkVersion\s*=\s*)(\d+)'), r'\g<1>36'),
+              (re.compile(r'(compileSdk\s*=\s*)(\d+)'), r'\g<1>36'),
           ]
 
           for gradle in list(root.glob('*/android/build.gradle')) + list(root.glob('*/android/build.gradle.kts')):
