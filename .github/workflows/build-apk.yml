@@ -172,22 +172,32 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           root = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
           changed = []
-          for gradle in root.glob('*/android/build.gradle'):
-              s = gradle.read_text()
-              updated = re.sub(r'(compileSdkVersion\\s+)(\\d+)', r'\\g<1>36', s)
-              updated = re.sub(r'(compileSdk\\s*=\\s*)(\\d+)', r'\\g<1>36', updated)
-              if updated != s:
+          patterns = [
+              (re.compile(r'(compileSdkVersion\\s+)(\\d+)'), r'\\g<1>36'),
+              (re.compile(r'(compileSdkVersion\\s*=\\s*)(\\d+)'), r'\\g<1>36'),
+              (re.compile(r'(compileSdk\\s*=\\s*)(\\d+)'), r'\\g<1>36'),
+          ]
+
+          for gradle in list(root.glob('*/android/build.gradle')) + list(root.glob('*/android/build.gradle.kts')):
+              original = gradle.read_text()
+              updated = original
+              for pattern, replacement in patterns:
+                  updated = pattern.sub(replacement, updated)
+              if updated != original:
                   gradle.write_text(updated)
                   changed.append(str(gradle))
-          for gradle in root.glob('*/android/build.gradle.kts'):
-              s = gradle.read_text()
-              updated = re.sub(r'(compileSdk\\s*=\\s*)(\\d+)', r'\\g<1>36', s)
-              if updated != s:
-                  gradle.write_text(updated)
-                  changed.append(str(gradle))
+
           print('Complementos ajustados a Android API 36:', changed)
+          # Verificar que file_picker y sus dependencias ya no declaren API 34.
+          for gradle in root.glob('file_picker*/android/build.gradle*'):
+              content = gradle.read_text()
+              print(f'Verificación {gradle}:')
+              for line in content.splitlines():
+                  if 'compileSdk' in line:
+                      print(line.strip())
           PY
 
       - name: Generar icono Android de PALOMERO QBANO
