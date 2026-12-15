@@ -48,10 +48,10 @@ Future<void> _initAlarms() async {
       await androidPlugin.deleteNotificationChannel('palomero_health_alarm_clock_v6');
     } catch (_) {}
 
-    // Canal v7: ID nuevo obliga a Android a crear el canal otra vez
+    // Canal v8: ID nuevo para evitar configuraciones silenciosas guardadas por Android/Samsung
     await androidPlugin.createNotificationChannel(
       const AndroidNotificationChannel(
-        'palomero_health_alarm_clock_v7',
+        'palomero_health_alarm_clock_v8',
         'Alarmas del palomar',
         description: 'Alarmas con sonido del almanaque y cuidados',
         importance: Importance.max,
@@ -107,7 +107,7 @@ Future<void> _scheduleReminder(Map<String, dynamic> r) async {
     tz.TZDateTime.from(dt, tz.local),
     const NotificationDetails(
       android: AndroidNotificationDetails(
-        'palomero_health_alarm_clock_v7',
+        'palomero_health_alarm_clock_v8',
         'Alarmas del palomar',
         channelDescription: 'Sonido de despertador para los cuidados del palomar',
         importance: Importance.max,
@@ -1383,71 +1383,87 @@ class ReminderForm extends StatefulWidget {
   @override State<ReminderForm> createState()=>_ReminderFormState();
 }
 class _ReminderFormState extends State<ReminderForm>{
-  late final TextEditingController title,date,hour,minute,note;
+  late final TextEditingController title,date,note;
+  late TimeOfDay selectedTime;
   String kind='Salud';
-  String period='AM';
   bool alarm=true;
   @override void initState(){
     super.initState();
     final r=widget.initialReminder;
+    final now=DateTime.now();
     title=TextEditingController(text:r==null?'':r['title']?.toString()??'');
-    date=TextEditingController(text:r==null?DateTime.now().toIso8601String().substring(0,10):r['date']?.toString()??'');
-    final saved=(r==null?'09:00':r['time']?.toString()??'09:00').split(':');
-    var h=int.tryParse(saved.isNotEmpty?saved[0]:'09')??9;
-    final m=saved.length>1?saved[1]:'00';
-    period=h>=12?'PM':'AM';
-    h=h%12;
-    if(h==0) h=12;
-    hour=TextEditingController(text:h.toString().padLeft(2,'0'));
-    minute=TextEditingController(text:m.padLeft(2,'0'));
+    date=TextEditingController(text:r==null?'\u00024{now.year.toString().padLeft(4,'0')}-\u00024{now.month.toString().padLeft(2,'0')}-\u00024{now.day.toString().padLeft(2,'0')}':r['date']?.toString()??'');
+    final saved=(r==null?'\u000209:00':r['time']?.toString()??'09:00').split(':');
+    selectedTime=TimeOfDay(
+      hour:int.tryParse(saved.first)??now.hour,
+      minute:saved.length>1?(int.tryParse(saved[1])??0):now.minute,
+    );
     note=TextEditingController(text:r==null?'':r['note']?.toString()??'');
     kind=r==null?'Salud':r['kind']?.toString()??'Salud';
     alarm=r==null?true:r['alarm']!=false;
   }
-  @override void dispose(){title.dispose();date.dispose();hour.dispose();minute.dispose();note.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AlertDialog(
-    title:Text(widget.initialReminder==null?'Nuevo evento del almanaque':'Editar evento'),
-    content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:title,decoration:const InputDecoration(labelText:'Evento (vacuna, limpieza, vitaminas...)')),
-      const SizedBox(height:8),
-      DropdownButtonFormField<String>(value:kind,decoration:const InputDecoration(labelText:'Tipo'),items:const ['Salud','Vacunación','Tratamiento','Limpieza','Cría','Otro'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>kind=v??'Salud')),
-      const SizedBox(height:8),
-      TextField(controller:date,decoration:const InputDecoration(labelText:'Fecha (AAAA-MM-DD)')),
-      const SizedBox(height:8),
-      const Align(alignment:Alignment.centerLeft,child:Text('Hora de la alarma')),
-      const SizedBox(height:4),
-      Row(children:[
-        Expanded(child:TextField(controller:hour,decoration:const InputDecoration(labelText:'Hora',hintText:'01-12'),keyboardType:TextInputType.number,maxLength:2)),
-        const SizedBox(width:8),
-        Expanded(child:TextField(controller:minute,decoration:const InputDecoration(labelText:'Minutos',hintText:'00-59'),keyboardType:TextInputType.number,maxLength:2)),
-        const SizedBox(width:8),
-        Expanded(child:DropdownButtonFormField<String>(value:period,decoration:const InputDecoration(labelText:'AM / PM'),items:const [DropdownMenuItem(value:'AM',child:Text('AM')),DropdownMenuItem(value:'PM',child:Text('PM'))],onChanged:(v)=>setState(()=>period=v??'AM'))),
-      ]),
-      const SizedBox(height:8),
-      TextField(controller:note,decoration:const InputDecoration(labelText:'Nota (opcional)')),
-      SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Activar alarma'),subtitle:const Text('La aplicación solicitará permiso al teléfono.'),value:alarm,onChanged:(v)=>setState(()=>alarm=v))
-    ])),
-    actions:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('CANCELAR')),
-      FilledButton(onPressed:(){
-        final parsed=DateTime.tryParse(date.text.trim());
-        final h=int.tryParse(hour.text.trim()), m=int.tryParse(minute.text.trim());
-        if(title.text.trim().isEmpty||parsed==null||h==null||h<1||h>12||m==null||m<0||m>59){
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Revisa el título, la fecha y la hora. Usa hora 1-12, minutos 00-59 y AM o PM.')));
-          return;
-        }
-        var hour24=h%12;
-        if(period=='PM') hour24+=12;
-        final time24='${hour24.toString().padLeft(2,'0')}:${m.toString().padLeft(2,'0')}';
-        final r=widget.initialReminder;
-        Navigator.pop(context,{
-          ...?r,
-          'id':r==null?DateTime.now().microsecondsSinceEpoch.toString():r['id'],
-          'title':title.text.trim(),'kind':kind,'date':date.text.trim(),
-          'time':time24,'note':note.text.trim(),'alarm':alarm
-        });
-      },child:const Text('GUARDAR'))
-    ]);
+  @override void dispose(){title.dispose();date.dispose();note.dispose();super.dispose();}
+  String get _timeText=>'\u00024{selectedTime.hour.toString().padLeft(2,'0')}:\u00024{selectedTime.minute.toString().padLeft(2,'0')}';
+  Future<void> _chooseDate() async {
+    final parsed=DateTime.tryParse(date.text)??DateTime.now();
+    final picked=await showDatePicker(
+      context:context, initialDate:parsed,
+      firstDate:DateTime(DateTime.now().year-1),
+      lastDate:DateTime(DateTime.now().year+10,12,31),
+      helpText:'FECHA DE LA ALARMA',
+    );
+    if(picked!=null) setState(()=>date.text='\u00024{picked.year.toString().padLeft(4,'0')}-\u00024{picked.month.toString().padLeft(2,'0')}-\u00024{picked.day.toString().padLeft(2,'0')}');
+  }
+  Future<void> _chooseTime() async {
+    final picked=await showTimePicker(context:context,initialTime:selectedTime,helpText:'HORA DE LA ALARMA');
+    if(picked!=null) setState(()=>selectedTime=picked);
+  }
+  @override Widget build(BuildContext context){
+    final now=DateTime.now();
+    final today='\u00024{now.day.toString().padLeft(2,'0')}/\u00024{now.month.toString().padLeft(2,'0')}/\u00024{now.year}';
+    final phoneTime='\u00024{now.hour.toString().padLeft(2,'0')}:\u00024{now.minute.toString().padLeft(2,'0')}';
+    return AlertDialog(
+      title:Row(children:[const Icon(Icons.alarm,color:red),const SizedBox(width:8),Expanded(child:Text(widget.initialReminder==null?'Nueva alarma':'Editar alarma'))]),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:navy,borderRadius:BorderRadius.circular(12)),child:Row(children:[
+          const Icon(Icons.phone_android,color:red,size:26),const SizedBox(width:10),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('HORA Y FECHA DEL TELÉFONO',style:TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w900)),
+            const SizedBox(height:4),Text('$today  ·  $phoneTime',style:const TextStyle(color:red,fontSize:19,fontWeight:FontWeight.w900)),
+            const Text('Se usa la hora local configurada en tu Samsung.',style:TextStyle(color:Colors.white70,fontSize:10)),
+          ]))
+        ])),
+        const SizedBox(height:12),
+        TextField(controller:title,decoration:const InputDecoration(labelText:'Nombre del evento',prefixIcon:Icon(Icons.edit_calendar))),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(value:kind,decoration:const InputDecoration(labelText:'Tipo de evento'),items:const ['Salud','Vacunación','Tratamiento','Limpieza','Cría','Otro'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>kind=v??'Salud')),
+        const SizedBox(height:10),
+        OutlinedButton.icon(onPressed:_chooseDate,icon:const Icon(Icons.calendar_month),label:Text('FECHA: \u00024{date.text}')),
+        const SizedBox(height:6),
+        OutlinedButton.icon(onPressed:_chooseTime,icon:const Icon(Icons.access_time),label:Text('HORA DE LA ALARMA: $_timeText')),
+        const SizedBox(height:8),
+        TextField(controller:note,decoration:const InputDecoration(labelText:'Nota (opcional)',prefixIcon:Icon(Icons.notes))),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Activar sonido de alarma',style:TextStyle(fontWeight:FontWeight.bold)),subtitle:const Text('El teléfono debe permitir alarmas y notificaciones de PALOMERO QBANO.'),value:alarm,onChanged:(v)=>setState(()=>alarm=v))
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('CANCELAR')),
+        FilledButton.icon(onPressed:(){
+          final parsed=DateTime.tryParse(date.text.trim());
+          final h=selectedTime.hour,m=selectedTime.minute;
+          if(title.text.trim().isEmpty||parsed==null){
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Escribe el nombre del evento y selecciona una fecha válida.')));
+            return;
+          }
+          final time24='\u00024{h.toString().padLeft(2,'0')}:\u00024{m.toString().padLeft(2,'0')}';
+          final r=widget.initialReminder;
+          Navigator.pop(context,{
+            ...?r,'id':r==null?DateTime.now().microsecondsSinceEpoch.toString():r['id'],
+            'title':title.text.trim(),'kind':kind,'date':date.text.trim(),
+            'time':time24,'note':note.text.trim(),'alarm':alarm
+          });
+        },icon:const Icon(Icons.save),label:const Text('GUARDAR'))
+      ]);
+  }
 }
 class _GenealogyTree extends StatelessWidget {
   final Map<String,dynamic>? father,mother;final List<Map<String,dynamic>> children;
