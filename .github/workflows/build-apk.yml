@@ -191,7 +191,12 @@ jobs:
           PY
 
       - name: Generar icono Android de PALOMERO QBANO
-        run: dart run flutter_launcher_icons
+        run: |
+          if [ -f assets/palomero_qbano.png ]; then
+            dart run flutter_launcher_icons
+          else
+            echo 'No existe assets/palomero_qbano.png; se conserva el icono Android predeterminado creado por Flutter.'
+          fi
 
       - name: Compilar APK
         run: flutter build apk --debug
