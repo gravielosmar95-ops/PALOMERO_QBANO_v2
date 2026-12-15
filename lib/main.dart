@@ -1392,8 +1392,8 @@ class _ReminderFormState extends State<ReminderForm>{
     final r=widget.initialReminder;
     final now=DateTime.now();
     title=TextEditingController(text:r==null?'':r['title']?.toString()??'');
-    date=TextEditingController(text:r==null?'\u00024{now.year.toString().padLeft(4,'0')}-\u00024{now.month.toString().padLeft(2,'0')}-\u00024{now.day.toString().padLeft(2,'0')}':r['date']?.toString()??'');
-    final saved=(r==null?'\u000209:00':r['time']?.toString()??'09:00').split(':');
+    date=TextEditingController(text:r==null?'${now.year.toString().padLeft(4,'0')}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}':r['date']?.toString()??'');
+    final saved=(r==null?'09:00':r['time']?.toString()??'09:00').split(':');
     selectedTime=TimeOfDay(
       hour:int.tryParse(saved.first)??now.hour,
       minute:saved.length>1?(int.tryParse(saved[1])??0):now.minute,
@@ -1403,7 +1403,7 @@ class _ReminderFormState extends State<ReminderForm>{
     alarm=r==null?true:r['alarm']!=false;
   }
   @override void dispose(){title.dispose();date.dispose();note.dispose();super.dispose();}
-  String get _timeText=>'\u00024{selectedTime.hour.toString().padLeft(2,'0')}:\u00024{selectedTime.minute.toString().padLeft(2,'0')}';
+  String get _timeText=>'${selectedTime.hour.toString().padLeft(2,'0')}:${selectedTime.minute.toString().padLeft(2,'0')}';
   Future<void> _chooseDate() async {
     final parsed=DateTime.tryParse(date.text)??DateTime.now();
     final picked=await showDatePicker(
@@ -1412,7 +1412,7 @@ class _ReminderFormState extends State<ReminderForm>{
       lastDate:DateTime(DateTime.now().year+10,12,31),
       helpText:'FECHA DE LA ALARMA',
     );
-    if(picked!=null) setState(()=>date.text='\u00024{picked.year.toString().padLeft(4,'0')}-\u00024{picked.month.toString().padLeft(2,'0')}-\u00024{picked.day.toString().padLeft(2,'0')}');
+    if(picked!=null) setState(()=>date.text='${picked.year.toString().padLeft(4,'0')}-${picked.month.toString().padLeft(2,'0')}-${picked.day.toString().padLeft(2,'0')}');
   }
   Future<void> _chooseTime() async {
     final picked=await showTimePicker(context:context,initialTime:selectedTime,helpText:'HORA DE LA ALARMA');
@@ -1420,8 +1420,8 @@ class _ReminderFormState extends State<ReminderForm>{
   }
   @override Widget build(BuildContext context){
     final now=DateTime.now();
-    final today='\u00024{now.day.toString().padLeft(2,'0')}/\u00024{now.month.toString().padLeft(2,'0')}/\u00024{now.year}';
-    final phoneTime='\u00024{now.hour.toString().padLeft(2,'0')}:\u00024{now.minute.toString().padLeft(2,'0')}';
+    final today='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';
+    final phoneTime='${now.hour.toString().padLeft(2,'0')}:${now.minute.toString().padLeft(2,'0')}';
     return AlertDialog(
       title:Row(children:[const Icon(Icons.alarm,color:red),const SizedBox(width:8),Expanded(child:Text(widget.initialReminder==null?'Nueva alarma':'Editar alarma'))]),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -1438,7 +1438,7 @@ class _ReminderFormState extends State<ReminderForm>{
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:kind,decoration:const InputDecoration(labelText:'Tipo de evento'),items:const ['Salud','Vacunación','Tratamiento','Limpieza','Cría','Otro'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>kind=v??'Salud')),
         const SizedBox(height:10),
-        OutlinedButton.icon(onPressed:_chooseDate,icon:const Icon(Icons.calendar_month),label:Text('FECHA: \u00024{date.text}')),
+        OutlinedButton.icon(onPressed:_chooseDate,icon:const Icon(Icons.calendar_month),label:Text('FECHA: ${date.text}')),
         const SizedBox(height:6),
         OutlinedButton.icon(onPressed:_chooseTime,icon:const Icon(Icons.access_time),label:Text('HORA DE LA ALARMA: $_timeText')),
         const SizedBox(height:8),
@@ -1454,7 +1454,7 @@ class _ReminderFormState extends State<ReminderForm>{
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Escribe el nombre del evento y selecciona una fecha válida.')));
             return;
           }
-          final time24='\u00024{h.toString().padLeft(2,'0')}:\u00024{m.toString().padLeft(2,'0')}';
+          final time24='${h.toString().padLeft(2,'0')}:${m.toString().padLeft(2,'0')}';
           final r=widget.initialReminder;
           Navigator.pop(context,{
             ...?r,'id':r==null?DateTime.now().microsecondsSinceEpoch.toString():r['id'],
