@@ -1,1 +1,203 @@
 
+name: Construir APK PALOMERO QBANO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Crear proyecto Android
+        run: flutter create . --platforms=android
+
+      - name: Localizar Android SDK y sdkmanager
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "No se encontró sdkmanager dentro de $SDK_ROOT"
+            find "$SDK_ROOT" -maxdepth 4 -type d 2>/dev/null | head -n 80
+            exit 1
+          fi
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "Encontrado: $SDKMANAGER"
+
+      - name: Instalar plataforma y herramientas Android 36
+        run: |
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-36"
+          "$SDKMANAGER" "build-tools;36.0.0"
+
+      - name: Configurar compileSdk 36 y minSdk
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/build.gradle.kts')
+          s = p.read_text()
+          s = s.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+          # Forzar minSdk 26 (Galaxy A07 y alarmas exactas)
+          s = re.sub(r'minSdk\s*=\s*[^\n]+', 'minSdk = 26', s)
+          if 'minSdk = 26' not in s:
+              s = s.replace('defaultConfig {', 'defaultConfig {\n        minSdk = 26')
+          # Activar desugaring si no está
+          if 'isCoreLibraryDesugaringEnabled' not in s:
+              s = s.replace(
+                  'compileOptions {',
+                  'compileOptions {\n        isCoreLibraryDesugaringEnabled = true'
+              )
+          if 'desugar_jdk_libs' not in s:
+              if 'dependencies {' in s:
+                  s = s.replace(
+                      'dependencies {',
+                      'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+                  )
+              else:
+                  s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          p.write_text(s)
+          print('compileSdk=36, minSdk=26 y desugaring configurados')
+          PY
+
+      - name: Configurar permisos de alarmas Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          s = s.replace('<application', '<application android:allowBackup="false"', 1)
+          permissions = '''
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+              <uses-permission android:name="android.permission.VIBRATE"/>
+              <uses-permission android:name="android.permission.WAKE_LOCK"/>
+              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+          '''
+          s = s.replace('<application', permissions + '\n    <application', 1)
+          # Permitir que la pantalla de alarma aparezca sobre el bloqueo y encienda la pantalla.
+          s = s.replace(
+              'android:name=".MainActivity"',
+              'android:name=".MainActivity" android:showWhenLocked="true" android:turnScreenOn="true"',
+              1
+          )
+          receivers = '''
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                      </intent-filter>
+                  </receiver>
+          '''
+          s = s.replace('</application>', receivers + '\n    </application>', 1)
+          p.write_text(s)
+          PY
+
+      - name: Crear sonido de despertador para Android
+        run: |
+          python3 - <<'PY'
+          import math
+          import struct
+          import wave
+          from pathlib import Path
+
+          # Generar un tono de alarma claro, alto y repetitivo (compatible con Samsung)
+          output = Path('android/app/src/main/res/raw/palomero_alarm.wav')
+          output.parent.mkdir(parents=True, exist_ok=True)
+          sample_rate = 22050
+          duration = 20.0  # 20 segundos de sonido de alarma
+          samples = []
+          for index in range(int(sample_rate * duration)):
+              t = index / sample_rate
+              # Ciclo de 1 segundo: bip-bip-pausa
+              phase = t % 1.0
+              if phase < 0.22:
+                  frequency = 1100.0
+                  local = phase
+              elif phase < 0.44:
+                  frequency = 880.0
+                  local = phase - 0.22
+              else:
+                  frequency = 0.0
+                  local = 0.0
+              if frequency == 0.0:
+                  value = 0.0
+              else:
+                  # Envolvente rápida para que suene como alarma
+                  attack = min(1.0, local / 0.008)
+                  release = min(1.0, (0.22 - local) / 0.02)
+                  envelope = max(0.0, min(attack, release))
+                  # Volumen alto (0.85) para que se oiga bien
+                  value = 0.85 * envelope * math.sin(2.0 * math.pi * frequency * t)
+              samples.append(struct.pack('<h', int(max(-1.0, min(1.0, value)) * 32767)))
+          with wave.open(str(output), 'wb') as audio:
+              audio.setnchannels(1)
+              audio.setsampwidth(2)
+              audio.setframerate(sample_rate)
+              audio.writeframes(b''.join(samples))
+          print(f'Sonido de alarma creado: {output} ({output.stat().st_size} bytes)')
+          # Verificar que el archivo existe y tiene tamaño razonable
+          assert output.exists() and output.stat().st_size > 10000, 'El archivo de sonido no se generó correctamente'
+          PY
+
+      - name: Preparar dependencias
+        run: flutter pub get
+
+      - name: Ajustar compileSdk de complementos Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
+          changed = []
+          for gradle in root.glob('*/android/build.gradle'):
+              s = gradle.read_text()
+              updated = re.sub(r'(compileSdkVersion\\s+)(\\d+)', r'\\g<1>36', s)
+              updated = re.sub(r'(compileSdk\\s*=\\s*)(\\d+)', r'\\g<1>36', updated)
+              if updated != s:
+                  gradle.write_text(updated)
+                  changed.append(str(gradle))
+          for gradle in root.glob('*/android/build.gradle.kts'):
+              s = gradle.read_text()
+              updated = re.sub(r'(compileSdk\\s*=\\s*)(\\d+)', r'\\g<1>36', s)
+              if updated != s:
+                  gradle.write_text(updated)
+                  changed.append(str(gradle))
+          print('Complementos ajustados a Android API 36:', changed)
+          PY
+
+      - name: Generar icono Android de PALOMERO QBANO
+        run: dart run flutter_launcher_icons
+
+      - name: Compilar APK
+        run: flutter build apk --debug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PALOMERO-QBANO-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
