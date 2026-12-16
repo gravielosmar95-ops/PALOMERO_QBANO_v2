@@ -1161,8 +1161,8 @@ class _BirdCard extends StatelessWidget {
   final ValueChanged<String> onAddCapture;
   final Future<bool> Function(Map<String,dynamic>) onEdit,onEditCapture;
   const _BirdCard({required this.bird,required this.birds,required this.captures,required this.onSave,required this.onEdit,required this.onEditCapture,required this.onAddCapture});
-  @override Widget build(BuildContext context)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(top:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFF254A82))),
-    child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BirdDetail(bird:bird,birds:birds,captures:captures,onSave:onSave,onEdit:onEdit,onEditCapture:onEditCapture,onAddCapture:onAddCapture))),leading:Photo(path:bird['photo'],size:72),title:Text('${bird['name']}',style:const TextStyle(color:navy,fontWeight:FontWeight.w900)),subtitle:Text('Anillo: ${bird['ring']}  •  ${bird['sex']}',style:const TextStyle(color:muted,fontSize:12)),trailing:const Icon(Icons.chevron_right,color:blue)));
+  @override Widget build(BuildContext context)=>Card(elevation:0,color:panel,margin:const EdgeInsets.only(top:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFF254A82))),
+    child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BirdDetail(bird:bird,birds:birds,captures:captures,onSave:onSave,onEdit:onEdit,onEditCapture:onEditCapture,onAddCapture:onAddCapture))),leading:Photo(path:bird['photo'],size:72),title:Text('${bird['name']}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),subtitle:Text('Anillo: ${bird['ring']}  •  ${bird['sex']}',style:const TextStyle(color:muted,fontSize:12)),trailing:const Icon(Icons.chevron_right,color:blue)));
 }
 class BirdDetail extends StatelessWidget {
   final Map<String,dynamic> bird;
@@ -1182,9 +1182,9 @@ class BirdDetail extends StatelessWidget {
     return Scaffold(backgroundColor:bg,body:Column(children:[
       const TopHeader(title:'Ficha del ejemplar',subtitle:'Información individual y actividad'),
       Expanded(child:ListView(padding:const EdgeInsets.all(18),children:[
-        Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8DDEA))),child:Row(children:[
+        Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8DDEA))),child:Row(children:[
           GestureDetector(onTap:birdPhotos.isEmpty?null:()=>openGallery(0),child:Photo(path:bird['photo'],size:112)),const SizedBox(width:15),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text('${bird['name']}',style:const TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:21)),Text('Anillo: ${bird['ring']}',style:const TextStyle(color:muted,fontSize:12)),Text('${bird['sex']} · Activo',style:const TextStyle(color:blue,fontWeight:FontWeight.w700,fontSize:12)),
+            Text('${bird['name']}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:21)),Text('Anillo: ${bird['ring']}',style:const TextStyle(color:muted,fontSize:12)),Text('${bird['sex']} · Activo',style:const TextStyle(color:blue,fontWeight:FontWeight.w700,fontSize:12)),
             const SizedBox(height:12),FilledButton(onPressed:()async{final changed=await onEdit(bird);if(changed&&context.mounted)Navigator.pop(context);},style:FilledButton.styleFrom(backgroundColor:blue),child:const Text('EDITAR FICHA',style:TextStyle(fontSize:11,fontWeight:FontWeight.bold)))
           ]))
         ])),
@@ -1281,7 +1281,7 @@ class CapturesPage extends StatelessWidget {
     return Column(children:[TopHeader(loftName:loftName,title:'Capturas',subtitle:'Registro fotográfico vinculado al ejemplar'),
       Expanded(child:ListView(padding:const EdgeInsets.all(18),children:[
         Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('CAPTURAS DEL AÑO',style:TextStyle(color:navy,fontWeight:FontWeight.w900)),const SizedBox(height:5),const Text('RESUMEN ANUAL',style:TextStyle(color:muted,fontSize:12)),Text('$count',style:const TextStyle(color:blue,fontSize:30,fontWeight:FontWeight.w900))
+          const Text('CAPTURAS DEL AÑO',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),const SizedBox(height:5),const Text('RESUMEN ANUAL',style:TextStyle(color:muted,fontSize:12)),Text('$count',style:const TextStyle(color:blue,fontSize:30,fontWeight:FontWeight.w900))
         ])),
         const SizedBox(height:22),_Label('REGISTROS',captures.length,Colors.white),
         if(ordered.isEmpty)const _Empty('Todavía no hay capturas registradas.'),
@@ -1348,7 +1348,7 @@ class MorePage extends StatelessWidget {
 void _info(BuildContext context,String s)=>showDialog(context:context,builder:(ctx)=>AlertDialog(content:Text(s),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('ACEPTAR'))]));
 class _SettingTile extends StatelessWidget {
   final IconData icon;final String title;final VoidCallback onTap;const _SettingTile({required this.icon,required this.title,required this.onTap});
-  @override Widget build(BuildContext context)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(bottom:17),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17),side:const BorderSide(color:Color(0xFFDCE4EB))),child:ListTile(onTap:onTap,contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:12),leading:Icon(icon,color:blue),title:Text(title,style:const TextStyle(color:navy,fontWeight:FontWeight.w800,fontSize:13)),trailing:const Icon(Icons.chevron_right,color:muted)));
+  @override Widget build(BuildContext context)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(bottom:17),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17),side:const BorderSide(color:Color(0xFFDCE4EB))),child:ListTile(onTap:onTap,contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:12),leading:Icon(icon,color:blue),title:Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:13)),trailing:const Icon(Icons.chevron_right,color:muted)));
 }
 
 class BirdForm extends StatefulWidget {
@@ -1543,7 +1543,7 @@ class _ReminderFormState extends State<ReminderForm>{
 class _GenealogyTree extends StatelessWidget {
   final Map<String,dynamic>? father,mother;final List<Map<String,dynamic>> children;
   const _GenealogyTree({required this.father,required this.mother,required this.children});
-  Widget _parent(String label,Map<String,dynamic>? bird,Color color)=>Expanded(child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:const Color(0xFFF4EAF8),borderRadius:BorderRadius.circular(12)),child:Column(children:[Icon(Icons.flutter_dash,color:color,size:25),Text(label,style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(bird==null?'Sin asignar':'${bird['name']}',textAlign:TextAlign.center,style:const TextStyle(color:navy,fontWeight:FontWeight.bold,fontSize:12)),Text(bird==null?'':'Anillo: ${bird['ring']}',style:const TextStyle(color:muted,fontSize:10))])));
+  Widget _parent(String label,Map<String,dynamic>? bird,Color color)=>Expanded(child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(12)),child:Column(children:[Icon(Icons.flutter_dash,color:color,size:25),Text(label,style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(bird==null?'Sin asignar':'${bird['name']}',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:12)),Text(bird==null?'':'Anillo: ${bird['ring']}',style:const TextStyle(color:muted,fontSize:10))])));
   @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(children:[Row(children:[_parent('PADRE',father,blue),const SizedBox(width:10),_parent('MADRE',mother,red)]),const Padding(padding:EdgeInsets.symmetric(vertical:7),child:Icon(Icons.account_tree,color:muted)),const Text('DESCENDENCIA',style:TextStyle(color:navy,fontSize:10,fontWeight:FontWeight.w900)),if(children.isEmpty)const Padding(padding:EdgeInsets.only(top:6),child:Text('Sin descendencia registrada',style:TextStyle(color:muted,fontSize:11))),...children.map((b)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.flutter_dash,color:blue),title:Text('${b['name']}',style:const TextStyle(color:navy,fontWeight:FontWeight.bold,fontSize:12)),subtitle:Text('Anillo: ${b['ring']} · ${b['sex']}',style:const TextStyle(color:muted,fontSize:10))))]));
 }
 
@@ -1763,14 +1763,14 @@ class _BirdPhotoGalleryState extends State<BirdPhotoGallery>{
 
 class Photo extends StatelessWidget {
   final String? path;final double size;const Photo({super.key,this.path,required this.size});
-  @override Widget build(BuildContext context){final exists=path!=null&&path!.isNotEmpty&&File(path!).existsSync();return ClipRRect(borderRadius:BorderRadius.circular(14),child:Container(width:size,height:size,color:const Color(0xFFE5EFF9),child:exists?Image.file(File(path!),fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(Icons.broken_image_outlined,color:muted,size:size*.48)):Icon(Icons.flutter_dash,color:blue,size:size*.48)));}
+  @override Widget build(BuildContext context){final exists=path!=null&&path!.isNotEmpty&&File(path!).existsSync();return ClipRRect(borderRadius:BorderRadius.circular(14),child:Container(width:size,height:size,color:panel,child:exists?Image.file(File(path!),fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(Icons.broken_image_outlined,color:muted,size:size*.48)):Icon(Icons.flutter_dash,color:blue,size:size*.48)));}
 }
 class _Label extends StatelessWidget {
   final String title;final int? count;final Color color;const _Label(this.title,this.count,this.color);
   @override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(title,style:TextStyle(color:color,fontWeight:FontWeight.w900,fontSize:12,letterSpacing:.5))),if(count!=null)Text('$count',style:const TextStyle(color:muted,fontWeight:FontWeight.bold))]);
 }
 class _Empty extends StatelessWidget {final String text;const _Empty(this.text);@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:18),child:Text(text,style:const TextStyle(color:muted,fontSize:12)));}
-class _InfoBox extends StatelessWidget {final Map<String,dynamic> rows;const _InfoBox({required this.rows});@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(children:rows.entries.map((e)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Expanded(child:Text(e.key,style:const TextStyle(color:muted,fontSize:12))),Text('${e.value}',style:const TextStyle(color:navy,fontWeight:FontWeight.bold))]))).toList()));}
+class _InfoBox extends StatelessWidget {final Map<String,dynamic> rows;const _InfoBox({required this.rows});@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(children:rows.entries.map((e)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Expanded(child:Text(e.key,style:const TextStyle(color:Colors.white70,fontSize:12))),Text('${e.value}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))]))).toList()));}
 class HealthPage extends StatefulWidget {
   final String loftName;
   final List<Map<String,dynamic>> reminders;
