@@ -1361,12 +1361,39 @@ class BirdForm extends StatefulWidget {
   @override State<BirdForm> createState()=>_BirdFormState();
 }
 class _BirdFormState extends State<BirdForm>{
-  late final TextEditingController name,ring,birth,color;late String sex;String? photo,sireId,damId;List<String> photos=[];
+  late final TextEditingController name,ring,birth,color;late String sex;String? photo,sireId,damId;List<String> photos=[];bool isPickingPhoto=false;
   @override void dispose(){name.dispose();ring.dispose();birth.dispose();color.dispose();super.dispose();}
   @override void initState(){super.initState();final b=widget.initialBird;name=TextEditingController(text:b == null ? '' : b['name']?.toString() ?? '');ring=TextEditingController(text:b == null ? '' : b['ring']?.toString() ?? '');birth=TextEditingController(text:b == null ? '' : b['birth']?.toString() ?? '');color=TextEditingController(text:b == null ? '' : b['color']?.toString() ?? '');sex=b == null ? (widget.initialSex ?? 'Macho') : b['sex']?.toString() ?? 'Macho';photo=b == null ? null : b['photo']?.toString();photos=b == null ? [] : ((b['photos'] as List?)??[]).map((e)=>e.toString()).where((p)=>p.isNotEmpty).toList();if(photos.isEmpty&&photo!=null&&photo!.isNotEmpty)photos.add(photo!);sireId=b == null ? widget.initialSireId : b['sireId']?.toString();damId=b == null ? widget.initialDamId : b['damId']?.toString();}
-  Future<void> takePhoto()async{final xs=await ImagePicker().pickMultiImage(imageQuality:90);if(xs.isNotEmpty){final saved=<String>[];for(final x in xs){final path=await _persistMedia(x,'bird_photos');if(path!=null)saved.add(path);}if(saved.isNotEmpty)setState((){photos.addAll(saved);photo??=saved.first;});}}
+  Future<void> takePhoto() async {
+    if (isPickingPhoto) return;
+    setState(() => isPickingPhoto = true);
+    try {
+      final xs = await ImagePicker().pickMultiImage(maxWidth: 1920, maxHeight: 1920, imageQuality: 85);
+      if (!mounted || xs.isEmpty) return;
+      final saved = <String>[];
+      for (final x in xs) {
+        try {
+          final path = await _persistMedia(x, 'bird_photos');
+          if (path != null) saved.add(path);
+        } catch (e) {
+          debugPrint('No se pudo guardar una foto del ejemplar: $e');
+        }
+      }
+      if (!mounted) return;
+      if (saved.isNotEmpty) {
+        setState(() { photos.addAll(saved); photo ??= saved.first; });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar la foto. Intenta seleccionar una imagen más pequeña.')));
+      }
+    } catch (e, stack) {
+      debugPrint('Error al seleccionar fotos del ejemplar: $e\\n$stack');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo cargar la foto: $e')));
+    } finally {
+      if (mounted) setState(() => isPickingPhoto = false);
+    }
+  }
   @override Widget build(BuildContext context)=>AlertDialog(title:Text(widget.initialBird==null?'Agregar paloma':'Editar ficha de paloma'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-    GestureDetector(onTap:takePhoto,child:Column(children:[Photo(path:photo,size:90),const SizedBox(height:5),Text(photos.isEmpty?'AÑADIR FOTOS':'AÑADIR MÁS FOTOS (${photos.length})',style:const TextStyle(color:blue,fontWeight:FontWeight.bold,fontSize:10))])),
+    GestureDetector(onTap:isPickingPhoto?null:takePhoto,child:Column(children:[if(isPickingPhoto)const SizedBox(width:90,height:90,child:Center(child:CircularProgressIndicator()))else Photo(path:photo,size:90),const SizedBox(height:5),Text(isPickingPhoto?'CARGANDO FOTOS...':photos.isEmpty?'AÑADIR FOTOS':'AÑADIR MÁS FOTOS (${photos.length})',style:const TextStyle(color:blue,fontWeight:FontWeight.bold,fontSize:10))])),
     if (photos.isNotEmpty)
       SizedBox(
         height: 66,
@@ -1738,7 +1765,7 @@ class _BirdPhotoGalleryState extends State<BirdPhotoGallery>{
 
 class Photo extends StatelessWidget {
   final String? path;final double size;const Photo({super.key,this.path,required this.size});
-  @override Widget build(BuildContext context){final exists=path!=null&&path!.isNotEmpty&&File(path!).existsSync();return ClipRRect(borderRadius:BorderRadius.circular(14),child:Container(width:size,height:size,color:const Color(0xFFE5EFF9),child:exists?Image.file(File(path!),fit:BoxFit.cover):Icon(Icons.flutter_dash,color:blue,size:size*.48)));}
+  @override Widget build(BuildContext context){final exists=path!=null&&path!.isNotEmpty&&File(path!).existsSync();return ClipRRect(borderRadius:BorderRadius.circular(14),child:Container(width:size,height:size,color:const Color(0xFFE5EFF9),child:exists?Image.file(File(path!),fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(Icons.broken_image_outlined,color:muted,size:size*.48)):Icon(Icons.flutter_dash,color:blue,size:size*.48)));}
 }
 class _Label extends StatelessWidget {
   final String title;final int? count;final Color color;const _Label(this.title,this.count,this.color);
