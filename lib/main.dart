@@ -14,13 +14,16 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 
-const navy = Color(0xFF080808);
-const blue = Color(0xFF1565E8);
-const red = Color(0xFFE50914);
-const bg = Color(0xFF050505);
-const muted = Color(0xFF777777);
-const panel = Color(0xFF111111);
-const line = Color(0xFF303030);
+const navy = Color(0xFF080D1A);
+const blue = Color(0xFF168CFF);
+const red = Color(0xFFFF35B8); // rosa para HEMBRAS
+const bg = Color(0xFF03060D);
+const muted = Color(0xFFA9B6CE);
+const panel = Color(0xFF0D1424);
+const line = Color(0xFF254A82);
+const yellow = Color(0xFFFFD21F);
+const purple = Color(0xFF9B35FF);
+const cyan = Color(0xFF18D4FF);
 final alarmPlugin = FlutterLocalNotificationsPlugin();
 Future<void> _initAlarms() async {
   tzdata.initializeTimeZones();
@@ -180,7 +183,7 @@ class PalomeroApp extends StatelessWidget {
     title: 'PALOMERO QBANO',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: bg,
-      colorScheme: ColorScheme.fromSeed(seedColor: blue),
+      colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark),
       appBarTheme: const AppBarTheme(backgroundColor: navy, foregroundColor: Colors.white, elevation: 0),
       // Diseño plano y sencillo, sin relieve ni sombras.
       filledButtonTheme: FilledButtonThemeData(
@@ -236,7 +239,7 @@ class PalomeroApp extends StatelessWidget {
       navigationBarTheme: NavigationBarThemeData(backgroundColor: navy, indicatorColor: blue.withOpacity(.24), elevation: 10,
         labelTextStyle: MaterialStateProperty.resolveWith((states)=>TextStyle(color:states.contains(MaterialState.selected)?red:Colors.white,fontSize:10,fontWeight:FontWeight.w700)),
         iconTheme: MaterialStateProperty.resolveWith((states)=>IconThemeData(color:states.contains(MaterialState.selected)?red:Colors.white))),
-      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white,
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF101B30), labelStyle: const TextStyle(color: Colors.white70), hintStyle: const TextStyle(color: Colors.white54),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none))),
     home: const ActivationGate(),
   );
@@ -729,7 +732,7 @@ class _ActivationGateState extends State<ActivationGate> {
                       enableSuggestions: false,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _activate(),
-                      style: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                         labelText: 'Contraseña maestra',
                         prefixIcon: const Icon(Icons.key),
@@ -933,28 +936,60 @@ class _AppShellState extends State<AppShell> {
     if(!ready)return const Scaffold(body:Center(child:CircularProgressIndicator()));
     final loftName=(data['loft']??'TEAM CERRAO').toString();
     final pages=[
-      HomePage(loftName:loftName,logoPath:data['logo'],captures:captures,reminders:(data['reminders'] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),onAddReminder:addReminder,onNavigate:(target){setState((){if(target==6){birdSection=1;tab=1;}else if(target==1){birdSection=0;tab=1;}else{tab=target;}});}),
+      HomePage(loftName:loftName,logoPath:data['logo'],birds:birds,pairs:pairs,captures:captures,reminders:(data['reminders'] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),onAddReminder:addReminder,onNavigate:(target){setState((){if(target==6){birdSection=1;tab=1;}else if(target==1){birdSection=0;tab=1;}else{tab=target;}});}),
       BirdsPage(loftName:loftName,initialSection:birdSection,birds:birds,captures:captures,pairs:pairs,onAdd:addBird,onSave:save,onEdit:editBird,onEditCapture:editCapture,onAddCapture:(id)=>addCapture(forBirdId:id),onAddPair:addPair,onAddChick:addChickFromPair,onDeletePair:(id)async{data['pairs']=pairs.where((p)=>p['id']!=id).toList();await save();}),
       CapturesPage(loftName:loftName,captures:captures,birds:birds,onAdd:addCapture,onEdit:editCapture),
       StatsPage(loftName:loftName,birds:birds,captures:captures),
       HealthPage(loftName:loftName,reminders:(data['reminders'] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),onAdd:addReminder,onEdit:editReminder,onDelete:deleteReminder),
       MorePage(loftName:loftName,data:data,onStats:()=>setState(()=>tab=3),onName:(s)async{data['loft']=s;await save();},onExport:()=>_exportPalomeroBackup(context,data),onImport:importBackup),
     ];
-    final navIndex = tab == 0 ? 0 : (tab == 2 ? 1 : (tab == 5 ? 2 : 0));
-    return Scaffold(body:SafeArea(child:IndexedStack(index:tab,children:pages)),
-      bottomNavigationBar:NavigationBar(
-        backgroundColor:navy,
-        indicatorColor:red.withOpacity(.16),
-        elevation:0,
-        selectedIndex:navIndex,
-        onDestinationSelected:(i)=>setState(()=>tab=i==0?0:(i==1?2:5)),
-        destinations:const[
-          NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Inicio'),
-          NavigationDestination(icon:Icon(Icons.camera_alt_outlined),selectedIcon:Icon(Icons.camera_alt),label:'Capturas'),
-          NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings),label:'Ajustes'),
-        ]));
+    return Scaffold(
+      body:SafeArea(child:IndexedStack(index:tab,children:pages)),
+      floatingActionButton:FloatingActionButton(
+        heroTag:'palomero_menu_flotante',
+        backgroundColor:purple,foregroundColor:Colors.white,elevation:10,
+        onPressed:()async{
+          final choice=await showModalBottomSheet<int>(context:context,backgroundColor:navy,
+            shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(24))),
+            builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(16,18,16,24),
+              child:Column(mainAxisSize:MainAxisSize.min,children:[
+                Row(children:[const Expanded(child:Text('MENÚ PRINCIPAL',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900))),
+                  IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close,color:Colors.white))]),
+                const SizedBox(height:8),
+                _menuTile(ctx,'PALOMAS','Hembras, machos y pichones',Icons.flutter_dash,blue,1),
+                _menuTile(ctx,'PAREJAS','Parejas creadas y sus fichas',Icons.favorite,purple,6),
+                _menuTile(ctx,'CAPTURAS','Fotografías y vídeos',Icons.camera_alt,cyan,2),
+                _menuTile(ctx,'ESTADÍSTICAS','Resumen del palomar',Icons.query_stats,yellow,3),
+                _menuTile(ctx,'SALUD','Almanaque y alarmas',Icons.health_and_safety,red,4),
+                _menuTile(ctx,'AJUSTES','Copias y configuración',Icons.settings,blue,5),
+              ]))));
+          if(choice!=null&&mounted){setState((){
+            if(choice==0){tab=0;}
+            else if(choice==1){birdSection=0;tab=1;}
+            else if(choice==6){birdSection=1;tab=1;}
+            else{tab=choice;}
+          });}
+        },
+        child:const Icon(Icons.menu,size:30),
+      ),
+      floatingActionButtonLocation:FloatingActionButtonLocation.endFloat,
+    );
+
   }
 }
+
+Widget _menuTile(BuildContext context,String title,String subtitle,IconData icon,Color color,int value)=>Padding(
+  padding:const EdgeInsets.only(bottom:8),
+  child:Material(color:panel,borderRadius:BorderRadius.circular(15),child:InkWell(
+    borderRadius:BorderRadius.circular(15),onTap:()=>Navigator.pop(context,value),
+    child:Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),border:Border.all(color:color,width:1.2),
+        boxShadow:[BoxShadow(color:color.withOpacity(.12),blurRadius:10)]),
+      child:Row(children:[Icon(icon,color:color,size:28),const SizedBox(width:13),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(title,style:TextStyle(color:color,fontWeight:FontWeight.w900,fontSize:14)),
+          Text(subtitle,style:const TextStyle(color:Colors.white70,fontSize:11))])),
+        Icon(Icons.chevron_right,color:color)])))));
 
 class TopHeader extends StatelessWidget {
   final String title, subtitle, loftName;
@@ -971,107 +1006,70 @@ class HomePage extends StatelessWidget {
   final String loftName;
   final String? logoPath;
   final ValueChanged<int> onNavigate;
-  final List<Map<String,dynamic>> captures,reminders;
+  final List<Map<String,dynamic>> birds,pairs,captures,reminders;
   final VoidCallback onAddReminder;
-  const HomePage({super.key,required this.loftName,this.logoPath,required this.captures,required this.reminders,required this.onAddReminder,required this.onNavigate});
+  const HomePage({super.key,required this.loftName,this.logoPath,required this.birds,required this.pairs,required this.captures,required this.reminders,required this.onAddReminder,required this.onNavigate});
 
   @override
   Widget build(BuildContext context) {
     final hasLogo = logoPath != null && File(logoPath!).existsSync();
+    final females=birds.where((b)=>b['sex']=='Hembra').length;
+    final males=birds.where((b)=>b['sex']=='Macho').length;
+    final chicks=birds.where((b)=>b['sex']=='Pichón'||b['sex']=='Por definir').length;
+    Widget stat(String value,String label,Color color,IconData icon)=>Container(
+      padding:const EdgeInsets.symmetric(vertical:12,horizontal:5),
+      decoration:BoxDecoration(color=panel,border:Border.all(color:color.withOpacity(.75)),borderRadius:BorderRadius.circular(13),
+        boxShadow:[BoxShadow(color:color.withOpacity(.12),blurRadius:12)]),
+      child:Column(children:[Icon(icon,color:color,size:24),const SizedBox(height:5),
+        Text(value,style:TextStyle(color:color,fontSize:23,fontWeight:FontWeight.w900)),
+        Text(label,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w700))]));
     return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: bg,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-        children: [
-          Center(
-            child: Container(
-              width: 270,
-              height: 250,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: navy,
-                border: Border.all(color: red, width: 2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: hasLogo
-                    ? Image.file(File(logoPath!), fit: BoxFit.contain)
-                    : const Icon(Icons.flutter_dash, color: red, size: 120),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Center(
-            child: Text(
-              'PALOMERO QBANO',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.4),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: Text(
-              loftName.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFB65CFF), fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1),
-            ),
-          ),
-          const SizedBox(height: 24),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.35,
-            children: [
-              _HomeShortcut(label: 'PALOMAS', icon: Icons.flutter_dash, color: red, onTap: () => onNavigate(1)),
-              _HomeShortcut(label: 'CAPTURAS', icon: Icons.camera_alt, color: red, onTap: () => onNavigate(2)),
-              _HomeShortcut(label: 'ESTADÍSTICAS', icon: Icons.bar_chart, color: red, onTap: () => onNavigate(3)),
-              _HomeShortcut(label: 'SALUD', icon: Icons.health_and_safety, color: red, onTap: () => onNavigate(4)),
-            ],
-          ),
-        ],
-      ),
+      color:bg,width:double.infinity,height:double.infinity,
+      child:ListView(padding:const EdgeInsets.fromLTRB(16,16,16,24),children:[
+        Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(
+          color:navy,borderRadius:BorderRadius.circular(22),border:Border.all(color:blue,width:1.5),
+          boxShadow:[BoxShadow(color:blue.withOpacity(.22),blurRadius:22)]),
+          child:Column(children:[
+            const Icon(Icons.workspace_premium,color:yellow,size:34),
+            const Text('PALOMERO QBANO',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+            Text(loftName.toUpperCase(),style:const TextStyle(color:yellow,fontSize:13,fontWeight:FontWeight.w800,letterSpacing:1)),
+            const SizedBox(height:12),
+            ClipRRect(borderRadius:BorderRadius.circular(16),child:Container(
+              height:hasLogo?205:180,width:double.infinity,color:panel,
+              child:hasLogo?Image.file(File(logoPath!),fit:BoxFit.contain,
+                errorBuilder:(_,__,___)=>const Icon(Icons.flutter_dash,color:blue,size:105))
+                :const Icon(Icons.flutter_dash,color:blue,size:110))),
+          ])),
+        const SizedBox(height:16),
+        Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(
+          color:navy,borderRadius:BorderRadius.circular(18),border:Border.all(color:blue,width:1.4),
+          boxShadow:[BoxShadow(color:blue.withOpacity(.16),blurRadius:18)]),
+          child:Column(children:[
+            const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              Icon(Icons.query_stats,color:cyan),SizedBox(width:8),
+              Text('ESTADÍSTICAS DEL PALOMAR',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:15,letterSpacing:.4))]),
+            const SizedBox(height:12),
+            GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,
+              childAspectRatio:1.18,crossAxisSpacing:7,mainAxisSpacing:7,children:[
+              stat('${birds.length}','Palomas',Colors.white,Icons.flutter_dash),
+              stat('$females','Hembras',red,Icons.female),
+              stat('$males','Machos',blue,Icons.male),
+              stat('$chicks','Pichones',yellow,Icons.child_care),
+              stat('${pairs.length}','Parejas',purple,Icons.favorite),
+              stat('${captures.length}','Capturas',cyan,Icons.emoji_events),
+            ]),
+          ])),
+        const SizedBox(height:18),
+        Center(child(SizedBox(width:230,height:58,child:DecoratedBox(
+          decoration:BoxDecoration(gradient:const LinearGradient(colors:[yellow,Color(0xFFFFA900)]),
+            borderRadius:BorderRadius.circular(30),boxShadow:[BoxShadow(color:yellow.withOpacity(.28),blurRadius:18)]),
+          child:TextButton.icon(onPressed:()=>onNavigate(0),icon:const Icon(Icons.home,color:Colors.black,size:27),
+            label:const Text('INICIO',style:TextStyle(color:Colors.black,fontWeight:FontWeight.w900,fontSize:22))))))),
+        const SizedBox(height:8),
+        const Center(child:Text('Abre el menú flotante para acceder a todas las secciones',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:11))),
+      ]),
     );
   }
-}
-
-class _HomeShortcut extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  const _HomeShortcut({required this.label,required this.icon,required this.color,required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.black,
-    borderRadius: BorderRadius.circular(12),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: red, width: 2),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 42),
-            const SizedBox(height: 10),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class BirdsPage extends StatefulWidget {
@@ -1163,7 +1161,7 @@ class _BirdCard extends StatelessWidget {
   final ValueChanged<String> onAddCapture;
   final Future<bool> Function(Map<String,dynamic>) onEdit,onEditCapture;
   const _BirdCard({required this.bird,required this.birds,required this.captures,required this.onSave,required this.onEdit,required this.onEditCapture,required this.onAddCapture});
-  @override Widget build(BuildContext context)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(top:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFDCE4EB))),
+  @override Widget build(BuildContext context)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(top:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFF254A82))),
     child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BirdDetail(bird:bird,birds:birds,captures:captures,onSave:onSave,onEdit:onEdit,onEditCapture:onEditCapture,onAddCapture:onAddCapture))),leading:Photo(path:bird['photo'],size:72),title:Text('${bird['name']}',style:const TextStyle(color:navy,fontWeight:FontWeight.w900)),subtitle:Text('Anillo: ${bird['ring']}  •  ${bird['sex']}',style:const TextStyle(color:muted,fontSize:12)),trailing:const Icon(Icons.chevron_right,color:blue)));
 }
 class BirdDetail extends StatelessWidget {
@@ -1260,7 +1258,7 @@ class BirdCategoryPage extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final selected=birds.where((b)=>sex=='Pichón'?(b['sex']=='Pichón'||b['sex']=='Por definir'):b['sex']==sex).toList()
       ..sort((a,b)=>(a['name']??'').toString().toLowerCase().compareTo((b['name']??'').toString().toLowerCase()));
-    final color=sex=='Hembra'?red:sex=='Macho'?blue:Colors.white;
+    final color=sex=='Hembra'?red:sex=='Macho'?blue:yellow;
     return Scaffold(backgroundColor:bg,body:Column(children:[
       TopHeader(loftName:loftName,title:title,subtitle:'Ejemplares registrados en esta categoría'),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(18,10,18,24),children:[
@@ -1794,7 +1792,7 @@ class _HealthPageState extends State<HealthPage> {
       Expanded(child:ListView(padding:const EdgeInsets.all(14),children:[
         Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:navy,borderRadius:BorderRadius.circular(18)),child:const Row(children:[Icon(Icons.calendar_month,color:Colors.white,size:30),SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('ALMANAQUE DEL PALOMAR',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),SizedBox(height:4),Text('Selecciona un día para consultar vacunas, tratamientos y cuidados.',style:TextStyle(color:Color(0xFFE9DFF0),fontSize:11))]))])),
         const SizedBox(height:12),
-        Card(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFDCE4EB))),child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),child:CalendarDatePicker(
+        Card(color:panel,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFDCE4EB))),child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),child:CalendarDatePicker(
           initialDate:selectedDate,
           firstDate:DateTime(DateTime.now().year-3),
           lastDate:DateTime(DateTime.now().year+8,12,31),
