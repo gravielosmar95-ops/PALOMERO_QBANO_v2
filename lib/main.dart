@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
 
 const navy = Color(0xFF080808);
 const blue = Color(0xFF1565E8);
@@ -24,8 +25,15 @@ final alarmPlugin = FlutterLocalNotificationsPlugin();
 Future<void> _initAlarms() async {
   tzdata.initializeTimeZones();
   try {
-    tz.setLocalLocation(tz.getLocation(tz.local.name));
-  } catch (_) {}
+    // Obtener la zona IANA real del teléfono; tz.local por defecto puede ser UTC.
+    final deviceTimeZone = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(deviceTimeZone.identifier));
+    debugPrint('Zona horaria de PALOMERO QBANO: ${deviceTimeZone.identifier}');
+  } catch (e) {
+    // No ocultar el fallo: permite identificar por qué una alarma podría salir desplazada.
+    debugPrint('No se pudo leer la zona horaria del teléfono: $e');
+    rethrow;
+  }
 
   await alarmPlugin.initialize(
     const InitializationSettings(
@@ -46,7 +54,7 @@ Future<void> _initAlarms() async {
     // No se borran canales anteriores ni se alteran preferencias del usuario.
     await androidPlugin.createNotificationChannel(
       const AndroidNotificationChannel(
-        'palomero_health_alarm_clock_v9',
+        'palomero_health_alarm_clock_v10',
         'Alarmas del palomar',
         description: 'Alarmas audibles del almanaque y cuidados del palomar',
         importance: Importance.max,
@@ -104,7 +112,7 @@ Future<void> _scheduleReminder(Map<String, dynamic> r) async {
     tz.TZDateTime.from(dt, tz.local),
     const NotificationDetails(
       android: AndroidNotificationDetails(
-        'palomero_health_alarm_clock_v9',
+        'palomero_health_alarm_clock_v10',
         'Alarmas del palomar',
         channelDescription: 'Sonido de despertador para los cuidados del palomar',
         importance: Importance.max,
