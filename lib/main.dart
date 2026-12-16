@@ -1018,7 +1018,7 @@ class HomePage extends StatelessWidget {
     final chicks=birds.where((b)=>b['sex']=='Pichón'||b['sex']=='Por definir').length;
     Widget stat(String value,String label,Color color,IconData icon)=>Container(
       padding:const EdgeInsets.symmetric(vertical:12,horizontal:5),
-      decoration:BoxDecoration(color=panel,border:Border.all(color:color.withOpacity(.75)),borderRadius:BorderRadius.circular(13),
+      decoration:BoxDecoration(color:panel,border:Border.all(color:color.withOpacity(.75)),borderRadius:BorderRadius.circular(13),
         boxShadow:[BoxShadow(color:color.withOpacity(.12),blurRadius:12)]),
       child:Column(children:[Icon(icon,color:color,size:24),const SizedBox(height:5),
         Text(value,style:TextStyle(color:color,fontSize:23,fontWeight:FontWeight.w900)),
@@ -1060,7 +1060,7 @@ class HomePage extends StatelessWidget {
             ]),
           ])),
         const SizedBox(height:18),
-        Center(child(SizedBox(width:230,height:58,child:DecoratedBox(
+        Center(child:SizedBox(width:230,height:58,child:DecoratedBox(
           decoration:BoxDecoration(gradient:const LinearGradient(colors:[yellow,Color(0xFFFFA900)]),
             borderRadius:BorderRadius.circular(30),boxShadow:[BoxShadow(color:yellow.withOpacity(.28),blurRadius:18)]),
           child:TextButton.icon(onPressed:()=>onNavigate(0),icon:const Icon(Icons.home,color:Colors.black,size:27),
