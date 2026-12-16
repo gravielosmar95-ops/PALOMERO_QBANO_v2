@@ -14,12 +14,12 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 const navy = Color(0xFF080808);
-const blue = Color(0xFFB65CFF);
-const red = Color(0xFFFFD400);
+const blue = Color(0xFF1565E8);
+const red = Color(0xFFE50914);
 const bg = Color(0xFF050505);
-const muted = Color(0xFFB9A9C5);
-const panel = Color(0xFF1B1420);
-const line = Color(0xFF684080);
+const muted = Color(0xFF777777);
+const panel = Color(0xFF111111);
+const line = Color(0xFF303030);
 final alarmPlugin = FlutterLocalNotificationsPlugin();
 Future<void> _initAlarms() async {
   tzdata.initializeTimeZones();
@@ -174,16 +174,16 @@ class PalomeroApp extends StatelessWidget {
     theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme.fromSeed(seedColor: blue),
       appBarTheme: const AppBarTheme(backgroundColor: navy, foregroundColor: Colors.white, elevation: 0),
-      // Acabado 3D global: relieve, borde luminoso y sombra en los botones.
+      // Diseño plano y sencillo, sin relieve ni sombras.
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
           padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 20, vertical: 15)),
           elevation: const MaterialStatePropertyAll<double>(0),
-          shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.55)),
+          shadowColor: const MaterialStatePropertyAll<Color>(Colors.transparent),
           backgroundColor: MaterialStateProperty.resolveWith((states) =>
-            states.contains(MaterialState.disabled) ? const Color(0xFF51465A) : blue),
+            states.contains(MaterialState.disabled) ? const Color(0xFF555555) : blue),
           foregroundColor: const MaterialStatePropertyAll<Color>(Colors.white),
-          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFF303030), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -191,11 +191,11 @@ class PalomeroApp extends StatelessWidget {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 20, vertical: 15)),
-          elevation: const MaterialStatePropertyAll<double>(7),
-          shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.55)),
+          elevation: const MaterialStatePropertyAll<double>(0),
+          shadowColor: const MaterialStatePropertyAll<Color>(Colors.transparent),
           backgroundColor: MaterialStatePropertyAll<Color>(navy),
           foregroundColor: const MaterialStatePropertyAll<Color>(Colors.white),
-          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFF303030), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -204,9 +204,9 @@ class PalomeroApp extends StatelessWidget {
         style: ButtonStyle(
           padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
           elevation: const MaterialStatePropertyAll<double>(0),
-          shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.25)),
+          shadowColor: const MaterialStatePropertyAll<Color>(Colors.transparent),
           foregroundColor: const MaterialStatePropertyAll<Color>(blue),
-          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFF303030), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -223,11 +223,11 @@ class PalomeroApp extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         highlightElevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: const BorderSide(color: Color(0xFFFFD400), width: 1)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: const BorderSide(color: Color(0xFF303030), width: 1)),
       ),
       navigationBarTheme: NavigationBarThemeData(backgroundColor: navy, indicatorColor: blue.withOpacity(.24), elevation: 10,
-        labelTextStyle: MaterialStateProperty.resolveWith((states)=>TextStyle(color:states.contains(MaterialState.selected)?const Color(0xFFD39BFF):const Color(0xFFE9DFF0),fontSize:10,fontWeight:FontWeight.w700)),
-        iconTheme: MaterialStateProperty.resolveWith((states)=>IconThemeData(color:states.contains(MaterialState.selected)?const Color(0xFFD39BFF):const Color(0xFFE9DFF0)))),
+        labelTextStyle: MaterialStateProperty.resolveWith((states)=>TextStyle(color:states.contains(MaterialState.selected)?red:Colors.white,fontSize:10,fontWeight:FontWeight.w700)),
+        iconTheme: MaterialStateProperty.resolveWith((states)=>IconThemeData(color:states.contains(MaterialState.selected)?red:Colors.white))),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none))),
     home: const ActivationGate(),
@@ -936,7 +936,7 @@ class _AppShellState extends State<AppShell> {
 class TopHeader extends StatelessWidget {
   final String title, subtitle, loftName;
   const TopHeader({super.key,required this.title,required this.subtitle,this.loftName='TEAM CERRAO'});
-  @override Widget build(BuildContext context)=>Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(22,18,22,19),decoration:const BoxDecoration(color:Color(0xFF080808),border:Border(bottom:BorderSide(color:Color(0xFFB65CFF),width:1.2))),
+  @override Widget build(BuildContext context)=>Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(22,18,22,19),decoration:const BoxDecoration(color:Color(0xFF080808),border:Border(bottom:BorderSide(color:red,width:1.2))),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('PALOMERO QBANO',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:13,letterSpacing:.4)),
       const SizedBox(height:5),Text(loftName.toUpperCase(),style:const TextStyle(color:Color(0xFFD39BFF),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:1.1)),
@@ -1036,7 +1036,7 @@ class _HomeShortcut extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.black,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFFFD400), width: 2),
+          border: Border.all(color: red, width: 2),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1072,7 +1072,7 @@ class _BirdsPageState extends State<BirdsPage>{
     return Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:FilledButton.tonalIcon(
       onPressed:()=>setState(()=>section=index),icon:Icon(icon,size:18),
       label:Text(label,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),
-      style:FilledButton.styleFrom(backgroundColor:selected?blue.withOpacity(.25):panel,foregroundColor:selected?const Color(0xFFE2BEFF):const Color(0xFFE9DFF0),side:BorderSide(color:selected?blue:line),padding:const EdgeInsets.symmetric(vertical:13)),
+      style:FilledButton.styleFrom(backgroundColor:selected?blue.withOpacity(.25):panel,foregroundColor:selected?const Color(0xFFE2BEFF):Colors.white,side:BorderSide(color:selected?blue:line),padding:const EdgeInsets.symmetric(vertical:13)),
     )));
   }
   Widget _categoryButton(BuildContext context,String label,String sex,Color color,IconData icon) {
@@ -1089,10 +1089,9 @@ class _BirdsPageState extends State<BirdsPage>{
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors:[color.withOpacity(.30),const Color(0xFF1B1420)],begin:Alignment.centerLeft,end:Alignment.centerRight),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: color, width: 1.6),
-              boxShadow: [BoxShadow(color: color.withOpacity(.16), blurRadius: 12, spreadRadius: 1)],
+              color: const Color(0xFF101010),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: color, width: 1.5),
             ),
             child: Row(children: [
               Container(width:58,height:58,decoration:BoxDecoration(color:color.withOpacity(.20),shape:BoxShape.circle,border:Border.all(color:color,width:1.5)),
@@ -1125,9 +1124,9 @@ class _BirdsPageState extends State<BirdsPage>{
         const SizedBox(height:18),
         const _Label('CATEGORÍAS DE EJEMPLARES',null,Colors.white),
         const SizedBox(height:12),
-        _categoryButton(context,'HEMBRAS','Hembra',blue,Icons.female),
-        _categoryButton(context,'MACHOS','Macho',red,Icons.male),
-        _categoryButton(context,'PICHONES','Pichón',const Color(0xFFFFE780),Icons.child_care),
+        _categoryButton(context,'HEMBRAS','Hembra',red,Icons.female),
+        _categoryButton(context,'MACHOS','Macho',blue,Icons.male),
+        _categoryButton(context,'PICHONES','Pichón',Colors.white,Icons.child_care),
         const SizedBox(height:6),
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:widget.onAdd,icon:const Icon(Icons.add),label:const Text('AGREGAR PALOMA'),style:FilledButton.styleFrom(backgroundColor:red,padding:const EdgeInsets.all(15)))),
       ]):PairsPage(pairs:widget.pairs,birds:widget.birds,captures:widget.captures,onSave:widget.onSave,onEdit:widget.onEdit,onEditCapture:widget.onEditCapture,onAddCapture:widget.onAddCapture,onAdd:widget.onAddPair,onAddChick:widget.onAddChick,onDelete:widget.onDeletePair))
@@ -1238,7 +1237,7 @@ class BirdCategoryPage extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final selected=birds.where((b)=>sex=='Pichón'?(b['sex']=='Pichón'||b['sex']=='Por definir'):b['sex']==sex).toList()
       ..sort((a,b)=>(a['name']??'').toString().toLowerCase().compareTo((b['name']??'').toString().toLowerCase()));
-    final color=sex=='Hembra'?blue:sex=='Macho'?blue:const Color(0xFFFFE780);
+    final color=sex=='Hembra'?red:sex=='Macho'?blue:Colors.white;
     return Scaffold(backgroundColor:bg,body:Column(children:[
       TopHeader(loftName:loftName,title:title,subtitle:'Ejemplares registrados en esta categoría'),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(18,10,18,24),children:[
