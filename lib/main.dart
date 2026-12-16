@@ -1462,6 +1462,7 @@ class _ReminderFormState extends State<ReminderForm>{
   late TimeOfDay selectedTime;
   String kind='Salud';
   bool alarm=true;
+  String? photo;
   @override void initState(){
     super.initState();
     final r=widget.initialReminder;
@@ -1476,6 +1477,7 @@ class _ReminderFormState extends State<ReminderForm>{
     note=TextEditingController(text:r==null?'':r['note']?.toString()??'');
     kind=r==null?'Salud':r['kind']?.toString()??'Salud';
     alarm=r==null?true:r['alarm']!=false;
+    photo=r==null?null:r['photo']?.toString();
   }
   @override void dispose(){title.dispose();date.dispose();note.dispose();super.dispose();}
   String get _timeText=>'${selectedTime.hour.toString().padLeft(2,'0')}:${selectedTime.minute.toString().padLeft(2,'0')}';
@@ -1518,6 +1520,12 @@ class _ReminderFormState extends State<ReminderForm>{
         OutlinedButton.icon(onPressed:_chooseTime,icon:const Icon(Icons.access_time),label:Text('HORA DE LA ALARMA: $_timeText')),
         const SizedBox(height:8),
         TextField(controller:note,decoration:const InputDecoration(labelText:'Nota (opcional)',prefixIcon:Icon(Icons.notes))),
+        const SizedBox(height:8),
+        OutlinedButton.icon(onPressed:()async{
+          final picked=await ImagePicker().pickImage(source:ImageSource.gallery,maxWidth:1600,maxHeight:1600,imageQuality:85);
+          if(picked!=null){final saved=await _persistMedia(picked,'health_photos');if(saved!=null&&mounted)setState(()=>photo=saved);}
+        },icon:const Icon(Icons.photo_library),label:Text(photo==null?'AÑADIR FOTO AL RECORDATORIO':'CAMBIAR FOTO')),
+        if(photo!=null)Padding(padding:const EdgeInsets.only(top:8),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(photo!),height:110,fit:BoxFit.cover))),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Activar sonido de alarma',style:TextStyle(fontWeight:FontWeight.bold)),subtitle:const Text('El teléfono debe permitir alarmas y notificaciones de PALOMERO QBANO.'),value:alarm,onChanged:(v)=>setState(()=>alarm=v))
       ])),
       actions:[
@@ -1534,7 +1542,7 @@ class _ReminderFormState extends State<ReminderForm>{
           Navigator.pop(context,{
             ...?r,'id':r==null?DateTime.now().microsecondsSinceEpoch.toString():r['id'],
             'title':title.text.trim(),'kind':kind,'date':date.text.trim(),
-            'time':time24,'note':note.text.trim(),'alarm':alarm
+            'time':time24,'note':note.text.trim(),'alarm':alarm,'photo':photo
           });
         },icon:const Icon(Icons.save),label:const Text('GUARDAR'))
       ]);
@@ -1805,7 +1813,7 @@ class _HealthPageState extends State<HealthPage> {
         ]),
         if(visible.isEmpty) _Empty(showAll?'Todavía no hay eventos en el almanaque.':'No hay eventos para este día. Selecciona otra fecha o añade uno.'),
         ...visible.map((r)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(bottom:9),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:const BorderSide(color:Color(0xFFDCE4EB))),child:ListTile(
-          leading:Icon(r['alarm']==true?Icons.alarm_on:Icons.event_note,color:r['alarm']==true?red:blue),
+          leading:(r['photo']??'').toString().isNotEmpty?Photo(path:r['photo'],size:48):Icon(r['alarm']==true?Icons.alarm_on:Icons.event_note,color:r['alarm']==true?red:blue),
           title:Text(r['title']?.toString()??'Evento',style:const TextStyle(color:navy,fontWeight:FontWeight.w800)),
           subtitle:Text('${r['kind']??'Salud'} · ${r['date']} · ${r['time']??'09:00'}\n${r['alarm']==true?'Alarma activada':'Sin alarma'} · ${r['note']??''}',style:const TextStyle(color:muted,fontSize:11)),isThreeLine:true,
           trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')widget.onEdit(r);if(v=='delete')widget.onDelete(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]),
