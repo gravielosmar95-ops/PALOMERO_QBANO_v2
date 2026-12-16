@@ -871,10 +871,29 @@ class _AppShellState extends State<AppShell> {
     data['reminders']=[...(data['reminders'] as List),v];await save();
   }
   Future<void> editReminder(Map<String,dynamic> r) async {
-    final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>ReminderForm(initialReminder:r));if(v==null)return;
-    final old=(r['notificationId'] as num?)?.toInt();if(old!=null)await alarmPlugin.cancel(old);
-    if(v['alarm']==true){final ok=await _requestAlarmPermissions(context);v['alarm']=ok;if(ok){v['notificationId']=old??DateTime.now().microsecondsSinceEpoch.remainder(2147483647);try{await _scheduleReminder(v);}catch(e){v['alarm']=false;v.remove('notificationId');if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('El evento se guardó, pero la alarma NO quedó programada: $e')));}}}
-    data['reminders']=(data['reminders'] as List).map((x)=>x['id']==r['id']?v:x).toList();await save();
+    final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>ReminderForm(initialReminder:r));
+    if(v==null)return;
+    final old=(r['notificationId'] as num?)?.toInt();
+    if(v['alarm']==true){
+      final ok=await _requestAlarmPermissions(context);
+      if(!ok)return;
+      v['notificationId']=old??DateTime.now().microsecondsSinceEpoch.remainder(2147483647);
+      try {
+        // Reprogramar con el mismo ID reemplaza la alarma anterior.
+        // Si falla, conservamos intactos el recordatorio y la alarma que ya existían.
+        await _scheduleReminder(v);
+      } catch(e) {
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('No se modificó el recordatorio: la nueva alarma no pudo programarse. La alarma anterior se conserva. Detalle: $e'))
+        );
+        return;
+      }
+    } else if(old!=null) {
+      await alarmPlugin.cancel(old);
+      v.remove('notificationId');
+    }
+    data['reminders']=(data['reminders'] as List).map((x)=>x['id']==r['id']?v:x).toList();
+    await save();
   }
   Future<void> deleteReminder(Map<String,dynamic> r) async {
     final id=(r['notificationId'] as num?)?.toInt();if(id!=null)await alarmPlugin.cancel(id);
