@@ -404,13 +404,9 @@ Future<void> _importPalomeroBackup(
 
     // Restaurar archivos multimedia
     final root = await getApplicationDocumentsDirectory();
-    final mediaRoot = Directory('${root.path}/PALOMERO_QBANO_RESTAURADO');
-    if (await mediaRoot.exists()) {
-      // Limpiar carpeta anterior de restauración para evitar basura
-      try {
-        await mediaRoot.delete(recursive: true);
-      } catch (_) {}
-    }
+    final restoreStamp = DateTime.now().microsecondsSinceEpoch;
+    // Cada restauración usa una carpeta propia: nunca borrar medios de una copia anterior.
+    final mediaRoot = Directory('${root.path}/PALOMERO_QBANO_RESTAURADO_$restoreStamp');
     await mediaRoot.create(recursive: true);
 
     final restoredPaths = <String, String>{}; // relative -> absolute local
@@ -1402,7 +1398,7 @@ class _CaptureFormState extends State<CaptureForm>{
     const SizedBox(height:10),TextField(controller:ring,decoration:const InputDecoration(labelText:'Anillo de la paloma capturada')),const SizedBox(height:8),
     DropdownButtonFormField<String>(value:birdId,decoration:const InputDecoration(labelText:'Realizada por'),items:widget.birds.map((b)=>DropdownMenuItem(value:b['id'] as String,child:Text('${b['name']}'))).toList(),onChanged:(v)=>setState(()=>birdId=v)),
     const SizedBox(height:8),OutlinedButton.icon(onPressed:()async{final x=await ImagePicker().pickVideo(source:ImageSource.gallery,maxDuration:const Duration(seconds:30));if(x!=null){final saved=await _persistMedia(x,'capture_videos');if(saved!=null)setState(()=>video=saved);}},icon:const Icon(Icons.video_library),label:Text(video==null?'SELECCIONAR VÍDEO (MÁX. 30 S)':'VÍDEO SELECCIONADO')),if(video!=null)TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>VideoScreen(path:video!))),icon:const Icon(Icons.play_circle_outline),label:const Text('REPRODUCIR VÍDEO')),const SizedBox(height:8),TextField(controller:date,decoration:const InputDecoration(labelText:'Fecha (AAAA-MM-DD)')),
-  ])),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('CANCELAR')),FilledButton(onPressed:(){if(photo==null||ring.text.trim().isEmpty)return;Navigator.pop(context,{...?widget.initialCapture,'id':(widget.initialCapture == null ? DateTime.now().microsecondsSinceEpoch.toString() : widget.initialCapture!['id']),'birdId':birdId,'ring':ring.text.trim(),'date':date.text.trim(),'photo':photo,'video':video});},child:Text(widget.initialCapture==null?'GUARDAR':'GUARDAR CAMBIOS'))]);
+  ])),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('CANCELAR')),FilledButton(onPressed:(){final parsedDate=DateTime.tryParse(date.text.trim());if(birdId==null||parsedDate==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Selecciona la paloma y escribe una fecha válida.')));return;}if(photo==null&&video==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Añade una foto o un vídeo para guardar la captura.')));return;}Navigator.pop(context,{...?widget.initialCapture,'id':(widget.initialCapture == null ? DateTime.now().microsecondsSinceEpoch.toString() : widget.initialCapture!['id']),'birdId':birdId,'ring':ring.text.trim(),'date':date.text.trim(),'photo':photo,'video':video});},child:Text(widget.initialCapture==null?'GUARDAR':'GUARDAR CAMBIOS'))]);
 }
 class ReminderForm extends StatefulWidget {
   final Map<String,dynamic>? initialReminder;
