@@ -42,18 +42,13 @@ Future<void> _initAlarms() async {
       alarmPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   if (androidPlugin != null) {
-    // Borrar canales antiguos para que Android cree de nuevo el canal con sonido
-    try {
-      await androidPlugin.deleteNotificationChannel('palomero_health_alarm_clock_v5');
-      await androidPlugin.deleteNotificationChannel('palomero_health_alarm_clock_v6');
-    } catch (_) {}
-
-    // Canal v8: ID nuevo para evitar configuraciones silenciosas guardadas por Android/Samsung
+    // Canal v9: canal nuevo para no heredar ajustes silenciosos del canal anterior.
+    // No se borran canales anteriores ni se alteran preferencias del usuario.
     await androidPlugin.createNotificationChannel(
       const AndroidNotificationChannel(
-        'palomero_health_alarm_clock_v8',
+        'palomero_health_alarm_clock_v9',
         'Alarmas del palomar',
-        description: 'Alarmas con sonido del almanaque y cuidados',
+        description: 'Alarmas audibles del almanaque y cuidados del palomar',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound('palomero_alarm'),
@@ -97,7 +92,9 @@ Future<void> _scheduleReminder(Map<String, dynamic> r) async {
     throw StateError('La fecha y la hora deben ser futuras.');
   }
   final rawId = r['notificationId'] as num?;
-  final id = rawId?.toInt() ?? r['id'].toString().hashCode.abs();
+  // Hash determinista: String.hashCode puede cambiar entre ejecuciones de la app.
+  final stableId = r['id'].toString().codeUnits.fold<int>(17, (value, unit) => (value * 31 + unit) & 0x7fffffff);
+  final id = rawId?.toInt() ?? (stableId == 0 ? 1 : stableId);
   await alarmPlugin.zonedSchedule(
     id,
     r['title']?.toString() ?? 'PALOMERO QBANO',
@@ -107,7 +104,7 @@ Future<void> _scheduleReminder(Map<String, dynamic> r) async {
     tz.TZDateTime.from(dt, tz.local),
     const NotificationDetails(
       android: AndroidNotificationDetails(
-        'palomero_health_alarm_clock_v8',
+        'palomero_health_alarm_clock_v9',
         'Alarmas del palomar',
         channelDescription: 'Sonido de despertador para los cuidados del palomar',
         importance: Importance.max,
@@ -181,12 +178,12 @@ class PalomeroApp extends StatelessWidget {
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
           padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 20, vertical: 15)),
-          elevation: const MaterialStatePropertyAll<double>(7),
+          elevation: const MaterialStatePropertyAll<double>(0),
           shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.55)),
           backgroundColor: MaterialStateProperty.resolveWith((states) =>
             states.contains(MaterialState.disabled) ? const Color(0xFF51465A) : blue),
           foregroundColor: const MaterialStatePropertyAll<Color>(Colors.white),
-          side: MaterialStatePropertyAll<BorderSide>(BorderSide(color: Colors.white.withOpacity(.22), width: 1)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -198,7 +195,7 @@ class PalomeroApp extends StatelessWidget {
           shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.55)),
           backgroundColor: MaterialStatePropertyAll<Color>(navy),
           foregroundColor: const MaterialStatePropertyAll<Color>(Colors.white),
-          side: MaterialStatePropertyAll<BorderSide>(BorderSide(color: blue.withOpacity(.8), width: 1.2)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -206,10 +203,10 @@ class PalomeroApp extends StatelessWidget {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
-          elevation: const MaterialStatePropertyAll<double>(3),
+          elevation: const MaterialStatePropertyAll<double>(0),
           shadowColor: MaterialStatePropertyAll<Color>(blue.withOpacity(.25)),
           foregroundColor: const MaterialStatePropertyAll<Color>(blue),
-          side: MaterialStatePropertyAll<BorderSide>(BorderSide(color: blue.withOpacity(.75), width: 1.2)),
+          side: const MaterialStatePropertyAll<BorderSide>(BorderSide(color: Color(0xFFFFD400), width: 1)),
           shape: MaterialStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           animationDuration: const Duration(milliseconds: 140),
         ),
@@ -224,9 +221,9 @@ class PalomeroApp extends StatelessWidget {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: blue,
         foregroundColor: Colors.white,
-        elevation: 9,
-        highlightElevation: 3,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: Colors.white.withOpacity(.25), width: 1)),
+        elevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: const BorderSide(color: Color(0xFFFFD400), width: 1)),
       ),
       navigationBarTheme: NavigationBarThemeData(backgroundColor: navy, indicatorColor: blue.withOpacity(.24), elevation: 10,
         labelTextStyle: MaterialStateProperty.resolveWith((states)=>TextStyle(color:states.contains(MaterialState.selected)?const Color(0xFFD39BFF):const Color(0xFFE9DFF0),fontSize:10,fontWeight:FontWeight.w700)),
@@ -789,20 +786,37 @@ class _AppShellState extends State<AppShell> {
   }
   Future<void> _refreshReminderAlarms() async {
     final reminders = data['reminders'] as List;
+    final android = alarmPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    // Si el permiso de alarmas exactas no está disponible, no cancelar ni desactivar
+    // recordatorios guardados. El usuario puede concederlo desde Ajustes del teléfono.
+    if (Platform.isAndroid && android != null) {
+      final canSchedule = await android.canScheduleExactNotifications() ?? false;
+      if (!canSchedule) return;
+    }
+
     var changed = false;
     for (var i = 0; i < reminders.length; i++) {
       final item = reminders[i];
       if (item is! Map || item['alarm'] != true) continue;
       final reminder = Map<String, dynamic>.from(item);
-      final id = (reminder['notificationId'] as num?)?.toInt();
-      if (id != null) await alarmPlugin.cancel(id);
+      final oldId = (reminder['notificationId'] as num?)?.toInt();
+      final stableId = reminder['id'].toString().codeUnits.fold<int>(
+        17, (value, unit) => (value * 31 + unit) & 0x7fffffff,
+      );
+      final id = oldId ?? (stableId == 0 ? 1 : stableId);
+      reminder['notificationId'] = id;
       try {
+        // zonedSchedule con el mismo ID reemplaza la programación anterior.
+        // No cancelamos primero: así un fallo no deja al usuario sin su alarma previa.
         await _scheduleReminder(reminder);
-      } catch (_) {
-        reminder['alarm'] = false;
-        reminder.remove('notificationId');
-        reminders[i] = reminder;
-        changed = true;
+        if (oldId == null) {
+          reminders[i] = reminder;
+          changed = true;
+        }
+      } catch (e) {
+        // No cambiar alarm=true a false automáticamente. Conservamos el recordatorio
+        // y su ID para que pueda reintentarse; no ocultamos el fallo ni borramos datos.
+        debugPrint('No se pudo reprogramar una alarma guardada: ' + e.toString());
       }
     }
     if (changed) await save();
@@ -903,22 +917,26 @@ class _AppShellState extends State<AppShell> {
       HealthPage(loftName:loftName,reminders:(data['reminders'] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),onAdd:addReminder,onEdit:editReminder,onDelete:deleteReminder),
       MorePage(loftName:loftName,data:data,onStats:()=>setState(()=>tab=3),onName:(s)async{data['loft']=s;await save();},onExport:()=>_exportPalomeroBackup(context,data),onImport:importBackup),
     ];
+    final navIndex = tab == 0 ? 0 : (tab == 2 ? 1 : (tab == 5 ? 2 : 0));
     return Scaffold(body:SafeArea(child:IndexedStack(index:tab,children:pages)),
-      bottomNavigationBar:NavigationBar(backgroundColor:navy,indicatorColor:blue.withOpacity(.24),selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),
+      bottomNavigationBar:NavigationBar(
+        backgroundColor:navy,
+        indicatorColor:red.withOpacity(.16),
+        elevation:0,
+        selectedIndex:navIndex,
+        onDestinationSelected:(i)=>setState(()=>tab=i==0?0:(i==1?2:5)),
         destinations:const[
           NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Inicio'),
-          NavigationDestination(icon:Icon(Icons.flutter_dash_outlined),selectedIcon:Icon(Icons.flutter_dash),label:'Palomas'),
           NavigationDestination(icon:Icon(Icons.camera_alt_outlined),selectedIcon:Icon(Icons.camera_alt),label:'Capturas'),
-          NavigationDestination(icon:Icon(Icons.bar_chart_outlined),selectedIcon:Icon(Icons.bar_chart),label:'Estadísticas'),
-          NavigationDestination(icon:Icon(Icons.health_and_safety_outlined),selectedIcon:Icon(Icons.health_and_safety),label:'Salud'),
-          NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings),label:'Configuración')]));
+          NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings),label:'Ajustes'),
+        ]));
   }
 }
 
 class TopHeader extends StatelessWidget {
   final String title, subtitle, loftName;
   const TopHeader({super.key,required this.title,required this.subtitle,this.loftName='TEAM CERRAO'});
-  @override Widget build(BuildContext context)=>Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(22,18,22,19),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF080808),Color(0xFF24142F)]),border:Border(bottom:BorderSide(color:blue,width:1.2)),boxShadow:[BoxShadow(color:Color(0x33B65CFF),blurRadius:16,offset:Offset(0,5))]),
+  @override Widget build(BuildContext context)=>Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(22,18,22,19),decoration:const BoxDecoration(color:Color(0xFF080808),border:Border(bottom:BorderSide(color:Color(0xFFB65CFF),width:1.2))),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('PALOMERO QBANO',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:13,letterSpacing:.4)),
       const SizedBox(height:5),Text(loftName.toUpperCase(),style:const TextStyle(color:Color(0xFFD39BFF),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:1.1)),
@@ -944,10 +962,10 @@ class HomePage extends StatelessWidget {
       child:ListView(padding:const EdgeInsets.fromLTRB(18,20,18,24),children:[
         Center(child:Container(
           width:270,height:270,padding:const EdgeInsets.all(12),
-          decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF26152F),Color(0xFF080808)]),borderRadius:BorderRadius.circular(32),
-            border:Border.all(color:blue,width:1.8),
-            boxShadow:[BoxShadow(color:blue.withOpacity(.20),blurRadius:28,spreadRadius:1),BoxShadow(color:red.withOpacity(.10),blurRadius:18,offset:const Offset(0,8))]),
-          child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(23),border:Border.all(color:Colors.white24)),clipBehavior:Clip.antiAlias,
+          decoration:BoxDecoration(color:navy,borderRadius:BorderRadius.circular(12),
+            border:Border.all(color:red,width:2),
+            boxShadow:[]),
+          child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(8),border:Border.all(color:red)),clipBehavior:Clip.antiAlias,
             child:hasLogo?Image.file(File(logoPath!),fit:BoxFit.contain):const Icon(Icons.flutter_dash,color:blue,size:132)),
         )),
         const SizedBox(height:10),
@@ -969,12 +987,10 @@ class HomePage extends StatelessWidget {
         const Text('CENTRO DE CONTROL',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:13,letterSpacing:1.2)),
         const SizedBox(height:10),
         GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:2.35,children:[
-          _HomeShortcut(label:'PALOMAS',icon:Icons.flutter_dash,color:blue,onTap:()=>onNavigate(1)),
-          _HomeShortcut(label:'PAREJAS',icon:Icons.favorite,color:red,onTap:()=>onNavigate(6)),
-          _HomeShortcut(label:'CAPTURAS',icon:Icons.camera_alt,color:blue,onTap:()=>onNavigate(2)),
+          _HomeShortcut(label:'PALOMAS',icon:Icons.flutter_dash,color:red,onTap:()=>onNavigate(1)),
+          _HomeShortcut(label:'CAPTURAS',icon:Icons.camera_alt,color:red,onTap:()=>onNavigate(2)),
           _HomeShortcut(label:'ESTADÍSTICAS',icon:Icons.bar_chart,color:red,onTap:()=>onNavigate(3)),
-          _HomeShortcut(label:'SALUD · ALMANAQUE',icon:Icons.calendar_month,color:blue,onTap:()=>onNavigate(4)),
-          _HomeShortcut(label:'CONFIGURACIÓN',icon:Icons.settings,color:red,onTap:()=>onNavigate(5)),
+          _HomeShortcut(label:'SALUD',icon:Icons.health_and_safety,color:red,onTap:()=>onNavigate(4)),
         ]),
         const SizedBox(height:16),
         Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
