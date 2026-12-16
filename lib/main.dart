@@ -1060,11 +1060,27 @@ class HomePage extends StatelessWidget {
             ]),
           ])),
         const SizedBox(height:18),
-        Center(child:SizedBox(width:230,height:58,child:DecoratedBox(
-          decoration:BoxDecoration(gradient:const LinearGradient(colors:[yellow,Color(0xFFFFA900)]),
-            borderRadius:BorderRadius.circular(30),boxShadow:[BoxShadow(color:yellow.withOpacity(.28),blurRadius:18)]),
-          child:TextButton.icon(onPressed:()=>onNavigate(0),icon:const Icon(Icons.home,color:Colors.black,size:27),
-            label:const Text('INICIO',style:TextStyle(color:Colors.black,fontWeight:FontWeight.w900,fontSize:22))))))),
+        Center(
+          child: SizedBox(
+            width: 230,
+            height: 58,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [yellow, Color(0xFFFFA900)]),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [BoxShadow(color: yellow.withOpacity(.28), blurRadius: 18)],
+              ),
+              child: TextButton.icon(
+                onPressed: () => onNavigate(0),
+                icon: const Icon(Icons.home, color: Colors.black, size: 27),
+                label: const Text(
+                  'INICIO',
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 22),
+                ),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height:8),
         const Center(child:Text('Abre el menú flotante para acceder a todas las secciones',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:11))),
       ]),
