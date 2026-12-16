@@ -951,62 +951,71 @@ class HomePage extends StatelessWidget {
   final List<Map<String,dynamic>> captures,reminders;
   final VoidCallback onAddReminder;
   const HomePage({super.key,required this.loftName,this.logoPath,required this.captures,required this.reminders,required this.onAddReminder,required this.onNavigate});
-  @override Widget build(BuildContext context) {
-    final hasLogo=logoPath!=null&&File(logoPath!).existsSync();
-    final year=DateTime.now().year.toString();
-    final annual=captures.where((c)=>(c['date']??'').toString().startsWith(year)).length;
-    final upcoming=reminders.where((r){final d=DateTime.tryParse((r['date']??'').toString());return d!=null&&!d.isBefore(DateTime(DateTime.now().year,DateTime.now().month,DateTime.now().day));}).toList()
-      ..sort((a,b)=>(a['date']??'').toString().compareTo((b['date']??'').toString()));
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLogo = logoPath != null && File(logoPath!).existsSync();
     return Container(
-      width:double.infinity,height:double.infinity,color:bg,
-      child:ListView(padding:const EdgeInsets.fromLTRB(18,20,18,24),children:[
-        Center(child:Container(
-          width:270,height:270,padding:const EdgeInsets.all(12),
-          decoration:BoxDecoration(color:navy,borderRadius:BorderRadius.circular(12),
-            border:Border.all(color:red,width:2),
-            boxShadow:[]),
-          child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(8),border:Border.all(color:red)),clipBehavior:Clip.antiAlias,
-            child:hasLogo?Image.file(File(logoPath!),fit:BoxFit.contain):const Icon(Icons.flutter_dash,color:blue,size:132)),
-        )),
-        const SizedBox(height:10),
-        const Center(child:Text('PALOMERO QBANO',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18,letterSpacing:2.2))),
-        const SizedBox(height:4),
-        Center(child:Text(loftName.toUpperCase(),style:const TextStyle(color:Color(0xFFD39BFF),fontWeight:FontWeight.w900,fontSize:16,letterSpacing:1.2))),
-        const SizedBox(height:4),
-        const Center(child:Text('CENTRO DE CONTROL DEL PALOMAR',style:TextStyle(color:Color(0xFFD9B5F2),fontSize:9,fontWeight:FontWeight.w700,letterSpacing:1.5))),
-        const SizedBox(height:22),
-        Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8DDEA))),child:Row(children:[
-          const Icon(Icons.camera_alt,color:blue,size:30),const SizedBox(width:14),
-          const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text('CAPTURAS DEL AÑO',style:TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:12)),
-            SizedBox(height:4),Text('Capturas registradas en tu palomar',style:TextStyle(color:muted,fontSize:11))
-          ])),
-          Text('$annual',style:const TextStyle(color:blue,fontSize:30,fontWeight:FontWeight.w900))
-        ])),
-        const SizedBox(height:18),
-        const Text('CENTRO DE CONTROL',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:13,letterSpacing:1.2)),
-        const SizedBox(height:10),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:2.35,children:[
-          _HomeShortcut(label:'PALOMAS',icon:Icons.flutter_dash,color:red,onTap:()=>onNavigate(1)),
-          _HomeShortcut(label:'CAPTURAS',icon:Icons.camera_alt,color:red,onTap:()=>onNavigate(2)),
-          _HomeShortcut(label:'ESTADÍSTICAS',icon:Icons.bar_chart,color:red,onTap:()=>onNavigate(3)),
-          _HomeShortcut(label:'SALUD',icon:Icons.health_and_safety,color:red,onTap:()=>onNavigate(4)),
-        ]),
-        const SizedBox(height:16),
-        Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8DDEA))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[
-            const Icon(Icons.event_note,color:red,size:25),const SizedBox(width:10),
-            const Expanded(child:Text('RECORDATORIOS · PRÓXIMOS EVENTOS',style:TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:12))),
-            IconButton(onPressed:onAddReminder,icon:const Icon(Icons.add_circle,color:blue),tooltip:'Añadir recordatorio')
-          ]),
-          if(upcoming.isEmpty) const Padding(padding:EdgeInsets.only(top:8),child:Text('No tienes eventos próximos. Añade un recordatorio.',style:TextStyle(color:muted,fontSize:12))),
-          ...upcoming.take(4).map((r)=>ListTile(contentPadding:EdgeInsets.zero,dense:true,leading:const Icon(Icons.notifications_active_outlined,color:blue),title:Text('${r['title']}',style:const TextStyle(color:navy,fontWeight:FontWeight.bold,fontSize:13)),subtitle:Text('${r['date']} · ${r['note']??''}',style:const TextStyle(color:muted,fontSize:11))))
-        ]))
-      ]),
+      width: double.infinity,
+      height: double.infinity,
+      color: bg,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+        children: [
+          Center(
+            child: Container(
+              width: 270,
+              height: 250,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: navy,
+                border: Border.all(color: red, width: 2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: hasLogo
+                    ? Image.file(File(logoPath!), fit: BoxFit.contain)
+                    : const Icon(Icons.flutter_dash, color: red, size: 120),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Center(
+            child: Text(
+              'PALOMERO QBANO',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.4),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Text(
+              loftName.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFB65CFF), fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1),
+            ),
+          ),
+          const SizedBox(height: 24),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.35,
+            children: [
+              _HomeShortcut(label: 'PALOMAS', icon: Icons.flutter_dash, color: red, onTap: () => onNavigate(1)),
+              _HomeShortcut(label: 'CAPTURAS', icon: Icons.camera_alt, color: red, onTap: () => onNavigate(2)),
+              _HomeShortcut(label: 'ESTADÍSTICAS', icon: Icons.bar_chart, color: red, onTap: () => onNavigate(3)),
+              _HomeShortcut(label: 'SALUD', icon: Icons.health_and_safety, color: red, onTap: () => onNavigate(4)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
-
 
 class _HomeShortcut extends StatelessWidget {
   final String label;
@@ -1014,26 +1023,29 @@ class _HomeShortcut extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   const _HomeShortcut({required this.label,required this.icon,required this.color,required this.onTap});
-  @override Widget build(BuildContext context)=>Material(
-    color:panel,
-    borderRadius:BorderRadius.circular(15),
-    child:InkWell(
-      onTap:onTap,
-      borderRadius:BorderRadius.circular(15),
-      child:Container(
-        padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),
-        decoration:BoxDecoration(
-          borderRadius:BorderRadius.circular(15),
-          gradient:LinearGradient(colors:[color.withOpacity(.24),panel]),
-          border:Border.all(color:color.withOpacity(.85),width:1.2),
-          boxShadow:[BoxShadow(color:color.withOpacity(.16),blurRadius:10,offset:const Offset(0,4))],
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.black,
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFFFD400), width: 2),
         ),
-        child:Row(children:[
-          Icon(icon,color:color,size:22),
-          const SizedBox(width:8),
-          Expanded(child:Text(label,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:10),maxLines:2,overflow:TextOverflow.ellipsis)),
-          Icon(Icons.chevron_right,color:color,size:18),
-        ]),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 42),
+            const SizedBox(height: 10),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+          ],
+        ),
       ),
     ),
   );
